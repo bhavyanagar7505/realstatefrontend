@@ -1,0 +1,19 @@
+.project-detail {
+  background: #fff;
+  padding: 20px;
+  border-radius: 6px;
+}
+
+.project-detail section {
+  margin-top: 20px;
+}
+
+.project-detail h4 {
+  margin-bottom: 8px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 4px;
+}
+
+.project-detail p {
+  margin: 4px 0;
+}

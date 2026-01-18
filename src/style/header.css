@@ -1,0 +1,26 @@
+.header {
+  height: 64px;
+  background: #fff;
+  padding: 0 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #eee;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.notification-icon {
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.profile-name {
+  font-size: 14px;
+  color: #333;
+  white-space: nowrap;
+}
