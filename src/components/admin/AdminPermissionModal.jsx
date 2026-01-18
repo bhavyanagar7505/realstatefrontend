@@ -1,135 +1,127 @@
-import { useState } from "react";
-import { createPartner } from "../../services/partner.services";
+import { useEffect, useState } from "react";
+import {
+  assignAdminPermissions,
+  getAdminPermissions
+} from "../../services/superAdmin.services";
+import MODULES from "../../constants/modules.constants";
 import { toast } from "react-toastify";
 
-import "../../style/modal.css";
+const AdminPermissionModal = ({ admin, onClose }) => {
+  const [permissions, setPermissions] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-const CreatePartnerModal = ({ onClose, onSuccess }) => {
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    address: "",
-    businessName: "",
-    businessType: ""
-  });
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const dbPermissions = await getAdminPermissions(admin.id);
 
-  const [loading, setLoading] = useState(false);
+        const merged = Object.values(MODULES).map((module) => {
+          const found = dbPermissions.find(
+            (p) => p.module === module
+          );
 
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    });
+          return {
+            module,
+            canView: found?.canView || false,
+            canCreate: found?.canCreate || false,
+            canUpdate: found?.canUpdate || false,
+            canDelete: found?.canDelete || false
+          };
+        });
+
+        setPermissions(merged);
+      } catch (err) {
+        toast.error("Failed to load permissions");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadPermissions();
+  }, [admin.id]);
+
+  const toggle = (index, key) => {
+    const copy = [...permissions];
+    copy[index][key] = !copy[index][key];
+    setPermissions(copy);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (!form.name || !form.email || !form.phone) {
-      toast.error("Name, Email and Phone are required");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      await createPartner(form);
-      toast.success("Partner created successfully");
-      onSuccess();
-      onClose();
-    } catch (err) {
-      toast.error(err?.message || "Failed to create partner");
-    } finally {
-      setLoading(false);
-    }
+  const handleSave = async () => {
+    await assignAdminPermissions(admin.id, permissions);
+    toast.success("Permissions updated");
+    onClose();
   };
+
+  if (loading) {
+    return (
+      <div className="modal-overlay">
+        <div className="modal">Loading permissions...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="modal-overlay">
-      <div className="modal">
-        <h3>Add Partner</h3>
+      <div className="modal large">
+        <h3>Permissions – {admin.name}</h3>
 
-        <form onSubmit={handleSubmit} className="admin-form">
-          {/* Name */}
-          <label>Name *</label>
-          <input
-            name="name"
-            placeholder="Partner name"
-            value={form.name}
-            onChange={handleChange}
-            required
-          />
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Module</th>
+              <th>View</th>
+              <th>Create</th>
+              <th>Update</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
 
-          {/* Email */}
-          <label>Email *</label>
-          <input
-            name="email"
-            type="email"
-            placeholder="Email address"
-            value={form.email}
-            onChange={handleChange}
-            required
-          />
+          <tbody>
+            {permissions.map((p, i) => (
+              <tr key={p.module}>
+                <td>{p.module}</td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={p.canView}
+                    onChange={() => toggle(i, "canView")}
+                  />
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={p.canCreate}
+                    onChange={() => toggle(i, "canCreate")}
+                  />
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={p.canUpdate}
+                    onChange={() => toggle(i, "canUpdate")}
+                  />
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={p.canDelete}
+                    onChange={() => toggle(i, "canDelete")}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
 
-          {/* Phone */}
-          <label>Phone *</label>
-          <input
-            name="phone"
-            placeholder="Phone number"
-            value={form.phone}
-            onChange={handleChange}
-            required
-          />
-
-          {/* Address */}
-          <label>Address</label>
-          <input
-            name="address"
-            placeholder="Address"
-            value={form.address}
-            onChange={handleChange}
-          />
-
-          {/* Business Name */}
-          <label>Business Name</label>
-          <input
-            name="businessName"
-            placeholder="Business name"
-            value={form.businessName}
-            onChange={handleChange}
-          />
-
-          {/* Business Type */}
-          <label>Business Type</label>
-          <input
-            name="businessType"
-            placeholder="Business type"
-            value={form.businessType}
-            onChange={handleChange}
-          />
-
-          {/* Actions */}
-          <div className="modal-actions">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              className="primary"
-              disabled={loading}
-            >
-              {loading ? "Creating..." : "Create Partner"}
-            </button>
-          </div>
-        </form>
+        <div className="modal-actions">
+          <button onClick={onClose}>Cancel</button>
+          <button className="primary" onClick={handleSave}>
+            Save Permissions
+          </button>
+        </div>
       </div>
     </div>
   );
 };
 
-export default CreatePartnerModal;
+export default AdminPermissionModal;
